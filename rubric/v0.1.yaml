@@ -1,0 +1,100 @@
+# Operational Intelligence Score — Rubric v0.1
+#
+# This file defines what the OI Score measures. It is the moat.
+# Every dimension is scored 0–100 and contributes to the overall score via `weight`.
+# Weights must sum to 1.0.
+#
+# This is a DRAFT. v0.1 is the starting point — expect heavy revision before v1.0.
+
+rubric_version: "0.1.0"
+model: "claude-3.7-sonnet-20250120"   # pinned model the judging layer must use
+scoring:
+  scale: [0, 100]
+  voting_passes: 3
+  temperature: 0
+
+dimensions:
+
+  - id: decision_clarity
+    name: "Decision Clarity"
+    weight: 0.20
+    question: >
+      For named business decisions (refund, escalation, hiring, pricing, approval),
+      is there a documented trigger, owner, action, and threshold — or are decisions
+      made ad-hoc by people?
+    levels:
+      "0":  "No named decisions present in any source. Operations appear to be entirely tacit."
+      "30": "A few decisions named, but no documented trigger or threshold. Owner often missing."
+      "60": "Most decisions have triggers and actions. Owners present. Thresholds sometimes vague."
+      "100": "Every named decision has a documented trigger, owner, action, threshold, and tiebreaker."
+
+  - id: rule_consistency
+    name: "Rule Consistency"
+    weight: 0.20
+    question: >
+      Where the same rule (refund threshold, SLA, approval level) is referenced in
+      multiple places, do those references agree on values, conditions, and exceptions?
+    levels:
+      "0":  "Multiple contradictions detected. Same rule has different values across sources."
+      "30": "Some rules consistent, others contradicted. Customer-facing and internal versions diverge."
+      "60": "Mostly consistent. Minor wording variation, no value contradictions."
+      "100": "All cross-referenced rules state identical values, conditions, and exceptions."
+
+  - id: owner_attribution
+    name: "Owner Attribution"
+    weight: 0.15
+    question: >
+      For every named process, decision, and exception, is there a clearly attributed
+      role or person responsible — and does that role appear elsewhere as a real entity?
+    levels:
+      "0":  "No ownership stated anywhere. Everything is passive voice."
+      "30": "Some processes name a role, but the role is generic ('the team') with no further definition."
+      "60": "Specific roles named for most processes. A few orphans."
+      "100": "Every process and decision attributes a specific role, and every role is defined elsewhere."
+
+  - id: exception_handling
+    name: "Exception Handling"
+    weight: 0.15
+    question: >
+      When the documented happy-path doesn't apply (edge cases, escalations, refunds
+      outside policy), is there a stated escalation path with a named owner — or does
+      the system silently rely on human judgment?
+    levels:
+      "0":  "No exceptions documented. Implicit reliance on individual judgment."
+      "30": "Exceptions named but no escalation path. 'Use your judgment.'"
+      "60": "Escalation paths documented for major exception classes. Some edge cases dangling."
+      "100": "Every named exception has a documented escalation path with named owner and SLA."
+
+  - id: knowledge_continuity
+    name: "Knowledge Continuity"
+    weight: 0.15
+    question: >
+      Would a new hire (or an AI agent) on day one be able to act correctly using only
+      the available documents — or is there a critical layer of tribal knowledge required?
+    levels:
+      "0":  "Public/written material is marketing-only. Operating knowledge is entirely tribal."
+      "30": "Some onboarding material exists but assumes substantial prior context."
+      "60": "A capable new hire could perform most routine tasks from documents alone."
+      "100": "Documents are sufficient for autonomous correct execution of named processes."
+
+  - id: ai_readiness_of_context
+    name: "AI-Readiness of Context"
+    weight: 0.15
+    question: >
+      How retrievable is the operational signal? Is information structured, linked,
+      consistently named — or buried in long prose, PDFs, screenshots, and tribal slack threads?
+    levels:
+      "0":  "All operational material is unstructured prose or non-textual (screenshots, videos)."
+      "30": "Some structure exists (headings, glossaries) but inconsistent naming across docs."
+      "60": "Most material is structured and consistently named. Some glossary gaps."
+      "100": "Operational material is structured, consistently named, linkable, and has a single source of truth."
+
+# How the overall score is computed:
+# overall = sum(dimension_score * weight) for each dimension
+# All scores rounded to nearest integer in the final report.
+
+# Calibration anchors:
+#   < 30 — "Tacit operations." Most $1M–$10M companies sit here.
+#   30–55 — "Documented but loose." Typical for $10M–$50M scaling companies.
+#   55–75 — "Operationally legible." Rare; usually post-Series B with deliberate ops investment.
+#   > 75  — "AI-ready." Almost no one. Aspirational.
